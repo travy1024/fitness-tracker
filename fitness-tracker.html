@@ -130,6 +130,13 @@
       gap: 10px;
     }
 
+    .grid > *,
+    .trend-filters > *,
+    .history-head > *,
+    .set-row > * {
+      min-width: 0;
+    }
+
     .field {
       display: grid;
       gap: 7px;
@@ -148,6 +155,7 @@
 
     input, select {
       width: 100%;
+      max-width: 100%;
       height: 46px;
       border-radius: 8px;
       border: 1px solid var(--line);
@@ -168,6 +176,7 @@
 
     .picker-trigger {
       width: 100%;
+      max-width: 100%;
       height: 46px;
       border-radius: 8px;
       border: 1px solid var(--line);
@@ -248,7 +257,7 @@
 
     .set-row {
       display: grid;
-      grid-template-columns: 42px 1fr 1fr 42px;
+      grid-template-columns: 42px minmax(0, 1fr) minmax(0, 1fr) 42px;
       gap: 8px;
       align-items: center;
     }
@@ -469,10 +478,60 @@
     }
 
     @media (max-width: 680px) {
-      .app { width: calc(100% - 18px); padding-top: 14px; }
-      .top, .trend-head, .history-head { grid-template-columns: 1fr; align-items: start; }
-      .trend-filters { grid-template-columns: 1fr; width: 100%; }
-      .grid { grid-template-columns: 1fr 1fr; }
+      .app {
+        width: calc(100% - 20px);
+        padding-top: 14px;
+        padding-bottom: calc(34px + env(safe-area-inset-bottom));
+      }
+
+      .panel,
+      .entry,
+      .trend,
+      .history {
+        padding: 14px;
+      }
+
+      .top,
+      .trend-head {
+        grid-template-columns: 1fr;
+        align-items: start;
+      }
+
+      .trend-filters {
+        grid-template-columns: 1fr;
+        width: 100%;
+      }
+
+      .history-head {
+        grid-template-columns: minmax(0, 1fr) 46px;
+        align-items: end;
+        width: 100%;
+      }
+
+      .history-head .panel-title {
+        grid-column: 1 / -1;
+      }
+
+      #historyDate {
+        grid-column: 1;
+        grid-row: 2;
+      }
+
+      #clearHistoryDate {
+        grid-column: 2;
+        grid-row: 2;
+        width: 46px;
+        height: 46px;
+      }
+
+      #search {
+        grid-column: 1 / -1;
+        grid-row: 3;
+      }
+
+      .grid { grid-template-columns: 1fr; }
+      .set-row { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr) 40px; }
+      .set-no, .icon { width: 40px; height: 44px; }
       .library-add { grid-template-columns: 1fr 46px; }
       .record { grid-template-columns: 1fr; }
       .record-score { justify-items: start; }
