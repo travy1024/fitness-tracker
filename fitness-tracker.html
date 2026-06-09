@@ -1,0 +1,1223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>训练记录</title>
+  <meta name="theme-color" content="#0d1110" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="训练记录" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./app-icon.svg" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0d1110;
+      --ink: #f3f1e8;
+      --dim: #9ca79f;
+      --muted: #68736d;
+      --line: #27322e;
+      --panel: #151b19;
+      --panel-hot: #202823;
+      --field: #0f1513;
+      --lime: #b8ff5c;
+      --amber: #ffb94a;
+      --cyan: #64d7ff;
+      --red: #ff6f61;
+      --shadow: 0 30px 80px rgba(0, 0, 0, .42);
+      font-family: "Bahnschrift", "DIN Condensed", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(90deg, rgba(255, 255, 255, .03) 1px, transparent 1px) 0 0 / 28px 28px,
+        linear-gradient(180deg, rgba(184, 255, 92, .08), transparent 310px),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+      color: inherit;
+    }
+
+    .app {
+      width: min(1220px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 22px 0 34px;
+    }
+
+    .top {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: end;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .kicker {
+      color: var(--lime);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 6px 0 0;
+      font-size: clamp(38px, 7vw, 86px);
+      line-height: .84;
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+
+    .date-chip {
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      display: inline-grid;
+      place-items: center;
+      padding: 0 14px;
+      color: var(--dim);
+      background: rgba(21, 27, 25, .78);
+      white-space: nowrap;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 390px minmax(0, 1fr);
+      gap: 18px;
+      margin-top: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(32, 40, 35, .94), rgba(21, 27, 25, .96));
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .entry {
+      position: sticky;
+      top: 16px;
+      padding: 16px;
+    }
+
+    .panel-title {
+      margin: 0 0 14px;
+      color: var(--dim);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    .field.hidden { display: none; }
+
+    label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .5px;
+    }
+
+    input, select {
+      width: 100%;
+      height: 46px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--field);
+      color: var(--ink);
+      outline: none;
+      padding: 0 12px;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--lime);
+      box-shadow: 0 0 0 3px rgba(184, 255, 92, .12);
+    }
+
+    .action-picker {
+      position: relative;
+    }
+
+    .picker-trigger {
+      width: 100%;
+      height: 46px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--field);
+      color: var(--ink);
+      padding: 0 12px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+      text-align: left;
+    }
+
+    .picker-trigger.open {
+      border-color: var(--lime);
+      box-shadow: 0 0 0 3px rgba(184, 255, 92, .12);
+    }
+
+    .picker-menu {
+      position: absolute;
+      z-index: 20;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      max-height: 260px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #0f1513;
+      box-shadow: var(--shadow);
+      padding: 6px;
+    }
+
+    .picker-menu.hidden { display: none; }
+
+    .picker-row {
+      width: 100%;
+      min-height: 38px;
+      border-radius: 7px;
+      display: grid;
+      grid-template-columns: 1fr 30px;
+      gap: 8px;
+      align-items: center;
+      background: transparent;
+      color: var(--ink);
+      padding: 0 4px 0 10px;
+    }
+
+    .picker-row:hover,
+    .picker-row.active {
+      background: #202823;
+    }
+
+    .picker-row.add {
+      color: var(--lime);
+      font-weight: 900;
+    }
+
+    .delete-action {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      background: transparent;
+    }
+
+    .delete-action:hover {
+      color: var(--red);
+      background: rgba(255, 111, 97, .12);
+    }
+
+    .sets {
+      display: grid;
+      gap: 8px;
+    }
+
+    .set-row {
+      display: grid;
+      grid-template-columns: 42px 1fr 1fr 42px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .set-no {
+      height: 44px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: #242d28;
+      color: var(--lime);
+      font-weight: 900;
+    }
+
+    .icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: #242d28;
+      border: 1px solid var(--line);
+    }
+
+    .icon.danger { color: var(--red); }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 52px;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .save {
+      height: 52px;
+      border-radius: 8px;
+      background: var(--lime);
+      color: #11150f;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: .8px;
+      text-transform: uppercase;
+    }
+
+    .library-add {
+      display: grid;
+      grid-template-columns: 1fr 52px;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .library-add.hidden { display: none; }
+
+    .library-note {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .dash {
+      display: grid;
+      gap: 18px;
+    }
+
+    .trend {
+      padding: 16px;
+    }
+
+    .trend-head {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .trend-filters {
+      display: grid;
+      grid-template-columns: minmax(180px, 1.4fr) minmax(140px, 1fr) minmax(140px, 1fr);
+      gap: 10px;
+      align-items: end;
+    }
+
+    .filter-control {
+      display: grid;
+      gap: 6px;
+    }
+
+    .trend-sub {
+      margin: -7px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .chart {
+      height: 310px;
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .history {
+      padding: 16px;
+    }
+
+    .history-head {
+      display: grid;
+      grid-template-columns: 1fr 170px 220px 42px;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .records {
+      display: grid;
+      gap: 8px;
+    }
+
+    .record {
+      display: grid;
+      grid-template-columns: 120px 1fr auto;
+      gap: 14px;
+      align-items: center;
+      min-height: 72px;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #101614;
+    }
+
+    .record-date {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .record-name {
+      font-size: 18px;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+
+    .record-sets {
+      margin-top: 6px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      border-radius: 999px;
+      background: #202823;
+      color: var(--dim);
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .record-score {
+      display: grid;
+      justify-items: end;
+      gap: 6px;
+      min-width: 92px;
+    }
+
+    .record-score strong {
+      color: var(--lime);
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .record-tools {
+      display: flex;
+      gap: 6px;
+    }
+
+    .empty {
+      min-height: 170px;
+      display: grid;
+      place-items: center;
+      border: 1px dashed #33413b;
+      border-radius: 8px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(14px);
+      opacity: 0;
+      pointer-events: none;
+      background: var(--lime);
+      color: #11150f;
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-weight: 900;
+      transition: opacity .18s ease, transform .18s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 980px) {
+      .shell { grid-template-columns: 1fr; }
+      .entry { position: static; }
+    }
+
+    @media (max-width: 680px) {
+      .app { width: calc(100% - 18px); padding-top: 14px; }
+      .top, .trend-head, .history-head { grid-template-columns: 1fr; align-items: start; }
+      .trend-filters { grid-template-columns: 1fr; width: 100%; }
+      .grid { grid-template-columns: 1fr 1fr; }
+      .library-add { grid-template-columns: 1fr 46px; }
+      .record { grid-template-columns: 1fr; }
+      .record-score { justify-items: start; }
+      .chart { height: 260px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div>
+        <div class="kicker">Personal Load Index</div>
+        <h1>训练记录</h1>
+      </div>
+      <div class="date-chip" id="todayLabel"></div>
+    </header>
+
+    <div class="shell">
+      <section class="panel entry">
+        <h2 class="panel-title">记录动作</h2>
+        <form id="form">
+          <input id="editingId" type="hidden" />
+          <div class="grid">
+            <div class="field">
+              <label for="date">日期</label>
+              <input id="date" type="date" required />
+            </div>
+            <div class="field">
+              <label for="exerciseSelect">动作库</label>
+              <input id="exerciseSelect" type="hidden" required />
+              <div class="action-picker" id="actionPicker">
+                <button class="picker-trigger" id="exerciseTrigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+                  <span id="exerciseLabel">卧推</span>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+                    <path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+                <div class="picker-menu hidden" id="exerciseMenu" role="listbox"></div>
+              </div>
+            </div>
+            <div class="field full">
+              <label>组数 / 次数 / 重量</label>
+              <div class="sets" id="sets"></div>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="save" id="saveText" type="submit">保存记录</button>
+            <button class="icon" id="addSet" type="button" title="加一组" aria-label="加一组">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+          <div class="library-add hidden" id="newExerciseBox">
+            <input id="libraryExercise" placeholder="输入器械+动作，例如 Flex平推" />
+            <button class="icon" id="addExerciseToLibrary" type="button" title="加入动作库" aria-label="加入动作库">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="dash">
+        <section class="panel trend">
+          <div class="trend-head">
+            <div>
+              <h2 class="panel-title">趋势变化</h2>
+              <p class="trend-sub">柱形是训练量，折线是单组最高重量</p>
+            </div>
+            <div class="trend-filters">
+              <div class="filter-control">
+                <label for="trendExercise">动作</label>
+                <select id="trendExercise" aria-label="选择趋势动作"></select>
+              </div>
+              <div class="filter-control">
+                <label for="trendFrom">开始</label>
+                <input id="trendFrom" type="date" />
+              </div>
+              <div class="filter-control">
+                <label for="trendTo">结束</label>
+                <input id="trendTo" type="date" />
+              </div>
+            </div>
+          </div>
+          <div class="chart">
+            <canvas id="chart" width="980" height="360"></canvas>
+          </div>
+        </section>
+
+        <section class="panel history">
+          <div class="history-head">
+            <h2 class="panel-title">历史记录</h2>
+            <input id="historyDate" type="date" aria-label="筛选某天" />
+            <input id="search" type="search" placeholder="搜索动作" />
+            <button class="icon" id="clearHistoryDate" type="button" title="清除日期筛选" aria-label="清除日期筛选">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+          <div class="records" id="records"></div>
+        </section>
+      </section>
+    </div>
+  </main>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const key = "training-ledger-v2";
+    const exerciseLibraryKey = "training-exercise-library-v1";
+    const deletedExerciseKey = "training-deleted-exercises-v1";
+    const today = new Date().toISOString().slice(0, 10);
+    const $ = (query) => document.querySelector(query);
+    const state = {
+      records: [],
+      exerciseLibrary: [],
+      deletedExercises: [],
+      query: "",
+      trend: "all",
+      trendFrom: "",
+      trendTo: "",
+      historyDate: "",
+      chartHover: null,
+      chartHits: []
+    };
+
+    const els = {
+      todayLabel: $("#todayLabel"),
+      form: $("#form"),
+      editingId: $("#editingId"),
+      date: $("#date"),
+      exerciseSelect: $("#exerciseSelect"),
+      exerciseTrigger: $("#exerciseTrigger"),
+      exerciseLabel: $("#exerciseLabel"),
+      exerciseMenu: $("#exerciseMenu"),
+      sets: $("#sets"),
+      addSet: $("#addSet"),
+      saveText: $("#saveText"),
+      trendExercise: $("#trendExercise"),
+      trendFrom: $("#trendFrom"),
+      trendTo: $("#trendTo"),
+      chart: $("#chart"),
+      records: $("#records"),
+      search: $("#search"),
+      historyDate: $("#historyDate"),
+      clearHistoryDate: $("#clearHistoryDate"),
+      newExerciseBox: $("#newExerciseBox"),
+      libraryExercise: $("#libraryExercise"),
+      addExerciseToLibrary: $("#addExerciseToLibrary"),
+      toast: $("#toast")
+    };
+
+    const baseExercises = [
+      "推胸", "坐姿推胸", "卧推", "上斜卧推", "下斜卧推", "哑铃飞鸟", "夹胸",
+      "深蹲", "腿举", "腿屈伸", "腿弯举", "罗马尼亚硬拉", "箭步蹲", "提踵",
+      "硬拉", "划船", "高位下拉", "引体向上", "坐姿划船", "直臂下压",
+      "肩推", "侧平举", "俯身飞鸟", "面拉", "前平举",
+      "二头弯举", "锤式弯举", "三头下压", "臂屈伸",
+      "卷腹", "平板支撑", "悬垂举腿", "跑步", "椭圆机", "爬坡走"
+    ];
+
+    function starterData() {
+      const day = (offset) => {
+        const date = new Date();
+        date.setDate(date.getDate() - offset);
+        return date.toISOString().slice(0, 10);
+      };
+      return [
+        makeRecord(day(10), "坐姿推胸机推胸", [[8, 55], [6, 60], [5, 62.5]]),
+        makeRecord(day(7), "杠铃深蹲", [[5, 80], [5, 85], [4, 90]]),
+        makeRecord(day(5), "坐姿推胸机推胸", [[8, 57.5], [6, 62.5], [4, 65]]),
+        makeRecord(day(3), "固定器械划船", [[10, 45], [10, 50], [8, 52.5]]),
+        makeRecord(day(1), "坐姿推胸机推胸", [[6, 62.5], [5, 65], [3, 67.5]])
+      ];
+    }
+
+    function makeRecord(date, exercise, sets) {
+      return { id: crypto.randomUUID(), date, exercise, sets: sets.map(([reps, weight]) => ({ reps, weight })) };
+    }
+
+    function load() {
+      try {
+        state.records = JSON.parse(localStorage.getItem(key)) || starterData();
+      } catch {
+        state.records = starterData();
+      }
+      state.records = state.records.map(normalizeRecord);
+      try {
+        state.exerciseLibrary = JSON.parse(localStorage.getItem(exerciseLibraryKey)) || [];
+      } catch {
+        state.exerciseLibrary = [];
+      }
+      try {
+        state.deletedExercises = JSON.parse(localStorage.getItem(deletedExerciseKey)) || [];
+      } catch {
+        state.deletedExercises = [];
+      }
+    }
+
+    function normalizeRecord(record) {
+      if (!record.variant) return record;
+      const variant = record.variant === "默认" ? "" : record.variant;
+      return { ...record, exercise: `${variant}${record.exercise}`, variant: undefined };
+    }
+
+    function save() {
+      localStorage.setItem(key, JSON.stringify(state.records));
+    }
+
+    function saveExerciseLibrary() {
+      localStorage.setItem(exerciseLibraryKey, JSON.stringify(state.exerciseLibrary));
+    }
+
+    function saveDeletedExercises() {
+      localStorage.setItem(deletedExerciseKey, JSON.stringify(state.deletedExercises));
+    }
+
+    function volume(record) {
+      return record.sets.reduce((sum, set) => sum + set.reps * set.weight, 0);
+    }
+
+    function maxWeight(record) {
+      return record.sets.reduce((max, set) => Math.max(max, set.weight), 0);
+    }
+
+    function fmt(value) {
+      if (typeof value === "string") return value;
+      return Number.isInteger(value) ? String(value) : value.toFixed(1);
+    }
+
+    function uniqueExercises() {
+      const deleted = new Set(state.deletedExercises.map((name) => name.toLowerCase()));
+      return [...new Set([
+        ...baseExercises,
+        ...state.exerciseLibrary,
+        ...state.records.map((record) => record.exercise).filter(Boolean)
+      ])].filter((name) => !deleted.has(name.toLowerCase())).sort((a, b) => a.localeCompare(b, "zh-CN"));
+    }
+
+    function addSet(reps = 8, weight = 0) {
+      const row = document.createElement("div");
+      row.className = "set-row";
+      row.innerHTML = `
+        <div class="set-no"></div>
+        <input class="reps" type="number" min="0" step="1" value="${reps}" aria-label="次数">
+        <input class="weight" type="number" min="0" step="0.5" value="${weight}" aria-label="重量">
+        <button class="icon danger" type="button" title="删除此组" aria-label="删除此组">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      `;
+      row.querySelector("button").addEventListener("click", () => {
+        if (els.sets.children.length > 1) {
+          row.remove();
+          renumber();
+        }
+      });
+      els.sets.append(row);
+      renumber();
+    }
+
+    function renumber() {
+      [...els.sets.children].forEach((row, index) => {
+        row.querySelector(".set-no").textContent = index + 1;
+      });
+    }
+
+    function formSets() {
+      return [...els.sets.children].map((row) => ({
+        reps: Number(row.querySelector(".reps").value) || 0,
+        weight: Number(row.querySelector(".weight").value) || 0
+      })).filter((set) => set.reps > 0);
+    }
+
+    function resetForm() {
+      els.form.reset();
+      els.editingId.value = "";
+      els.date.value = today;
+      els.libraryExercise.value = "";
+      els.newExerciseBox.classList.add("hidden");
+      els.sets.innerHTML = "";
+      addSet(8, 0);
+      addSet(8, 0);
+      addSet(8, 0);
+      els.saveText.textContent = "保存记录";
+    }
+
+    function currentExercise() {
+      if (els.exerciseSelect.value === "__new") return els.libraryExercise.value.trim();
+      return els.exerciseSelect.value.trim();
+    }
+
+    function setExerciseValue(name) {
+      const names = uniqueExercises();
+      if (names.includes(name)) {
+        els.exerciseSelect.value = name;
+      } else {
+        addExerciseToLibrary(name);
+        els.exerciseSelect.value = name;
+      }
+      els.exerciseLabel.textContent = els.exerciseSelect.value === "__new" ? "+ 新增动作" : els.exerciseSelect.value;
+      els.newExerciseBox.classList.toggle("hidden", els.exerciseSelect.value !== "__new");
+    }
+
+    function addExerciseToLibrary(name) {
+      const cleanName = name.trim();
+      if (!cleanName) return false;
+      state.deletedExercises = state.deletedExercises.filter((item) => item.toLowerCase() !== cleanName.toLowerCase());
+      saveDeletedExercises();
+      const exists = uniqueExercises().some((item) => item.toLowerCase() === cleanName.toLowerCase());
+      if (!exists) {
+        state.exerciseLibrary.push(cleanName);
+        saveExerciseLibrary();
+      }
+      renderChoices();
+      setExerciseValue(cleanName);
+      return !exists;
+    }
+
+    function deleteExercise(name) {
+      state.exerciseLibrary = state.exerciseLibrary.filter((item) => item.toLowerCase() !== name.toLowerCase());
+      if (!state.deletedExercises.some((item) => item.toLowerCase() === name.toLowerCase())) {
+        state.deletedExercises.push(name);
+      }
+      saveExerciseLibrary();
+      saveDeletedExercises();
+      const names = uniqueExercises();
+      if (els.exerciseSelect.value === name) {
+        els.exerciseSelect.value = names[0] || "__new";
+      }
+      if (state.trend === name) state.trend = "all";
+      render();
+      flash("已从动作库移除");
+    }
+
+    function submit(event) {
+      event.preventDefault();
+      const exercise = currentExercise();
+      const sets = formSets();
+      if (!exercise || !sets.length) return flash("动作和组数不能为空");
+      addExerciseToLibrary(exercise);
+      const record = { id: els.editingId.value || crypto.randomUUID(), date: els.date.value, exercise, sets };
+      const index = state.records.findIndex((item) => item.id === record.id);
+      if (index >= 0) state.records[index] = record;
+      else state.records.unshift(record);
+      state.trend = exercise;
+      includeDateInTrendRange(record.date);
+      save();
+      resetForm();
+      render();
+      flash(index >= 0 ? "已更新" : "已保存");
+    }
+
+    function edit(id) {
+      const record = state.records.find((item) => item.id === id);
+      if (!record) return;
+      els.editingId.value = record.id;
+      els.date.value = record.date;
+      setExerciseValue(record.exercise);
+      els.sets.innerHTML = "";
+      record.sets.forEach((set) => addSet(set.reps, set.weight));
+      els.saveText.textContent = "更新记录";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function remove(id) {
+      state.records = state.records.filter((record) => record.id !== id);
+      save();
+      render();
+      flash("已删除");
+    }
+
+    function renderChoices() {
+      const names = uniqueExercises();
+      const selectedExercise = els.exerciseSelect.value || "卧推";
+      if (names.includes(selectedExercise)) els.exerciseSelect.value = selectedExercise;
+      else if (els.exerciseSelect.value !== "__new") els.exerciseSelect.value = names[0] || "__new";
+      els.exerciseLabel.textContent = els.exerciseSelect.value === "__new" ? "+ 新增动作" : els.exerciseSelect.value;
+      els.exerciseMenu.innerHTML = `${names.map((name) => `
+        <button class="picker-row ${name === els.exerciseSelect.value ? "active" : ""}" type="button" data-pick="${escapeHtml(name)}" role="option">
+          <span>${escapeHtml(name)}</span>
+          <span class="delete-action" data-delete-exercise="${escapeHtml(name)}" title="删除动作" aria-label="删除动作">×</span>
+        </button>
+      `).join("")}
+      <button class="picker-row add ${els.exerciseSelect.value === "__new" ? "active" : ""}" type="button" data-pick="__new" role="option">
+        <span>+ 新增动作</span><span></span>
+      </button>`;
+      els.newExerciseBox.classList.toggle("hidden", els.exerciseSelect.value !== "__new");
+      const trendOptions = uniqueExercises();
+      const current = trendOptions.includes(state.trend) ? state.trend : "all";
+      state.trend = current;
+      els.trendExercise.innerHTML = `<option value="all">全部动作</option>${trendOptions.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("")}`;
+      els.trendExercise.value = current;
+    }
+
+    function trendData() {
+      const selected = state.trend;
+      const map = new Map();
+      state.records
+        .filter((record) => selected === "all" || record.exercise === selected)
+        .filter((record) => !state.trendFrom || record.date >= state.trendFrom)
+        .filter((record) => !state.trendTo || record.date <= state.trendTo)
+        .forEach((record) => {
+          const prev = map.get(record.date) || { date: record.date, load: 0, best: 0 };
+          prev.load += volume(record);
+          prev.best = Math.max(prev.best, maxWeight(record));
+          map.set(record.date, prev);
+        });
+      return [...map.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-12);
+    }
+
+    function renderChart() {
+      const ctx = els.chart.getContext("2d");
+      const rect = els.chart.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      els.chart.width = Math.max(1, Math.floor(rect.width * ratio));
+      els.chart.height = Math.max(1, Math.floor(rect.height * ratio));
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+      const w = rect.width;
+      const h = rect.height;
+      const pad = { left: 46, right: 18, top: 18, bottom: 36 };
+      const data = trendData();
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.fillStyle = "#151b19";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#27322e";
+      ctx.fillStyle = "#68736d";
+      ctx.font = "12px Bahnschrift, Microsoft YaHei UI, sans-serif";
+
+      const maxLoad = Math.max(100, ...data.map((d) => d.load));
+      const maxBest = Math.max(10, ...data.map((d) => d.best));
+      const cw = w - pad.left - pad.right;
+      const ch = h - pad.top - pad.bottom;
+
+      for (let i = 0; i <= 4; i += 1) {
+        const y = pad.top + ch * i / 4;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(w - pad.right, y);
+        ctx.stroke();
+        ctx.fillText(Math.round(maxLoad - maxLoad * i / 4), 8, y + 4);
+      }
+
+      if (!data.length) {
+        ctx.fillStyle = "#68736d";
+        ctx.fillText("当前筛选暂无趋势数据", pad.left, pad.top + 28);
+        return;
+      }
+
+      const step = cw / data.length;
+      const barW = Math.max(10, step - 10);
+      const points = [];
+      state.chartHits = [];
+      data.forEach((item, index) => {
+        const x = pad.left + index * step + (step - barW) / 2;
+        const barH = item.load / maxLoad * ch;
+        const y = pad.top + ch - barH;
+        ctx.fillStyle = "#b8ff5c";
+        rounded(ctx, x, y, barW, Math.max(3, barH), 5);
+        ctx.fill();
+        const point = { x: x + barW / 2, y: pad.top + ch - item.best / maxBest * ch };
+        points.push(point);
+        state.chartHits.push({ item, bar: { x, y, w: barW, h: Math.max(3, barH) }, point });
+        ctx.fillStyle = "#68736d";
+        const label = item.date.slice(5).replace("-", "/");
+        ctx.fillText(label, x - 2, h - 12);
+      });
+
+      ctx.strokeStyle = "#64d7ff";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      points.forEach((point, index) => {
+        if (index === 0) ctx.moveTo(point.x, point.y);
+        else ctx.lineTo(point.x, point.y);
+      });
+      ctx.stroke();
+      points.forEach((point) => {
+        ctx.fillStyle = "#0d1110";
+        ctx.strokeStyle = "#64d7ff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      if (state.chartHover) drawChartTooltip(ctx, state.chartHover, w, h);
+    }
+
+    function drawChartTooltip(ctx, hit, width, height) {
+      const lines = [
+        hit.item.date,
+        `训练量 ${fmt(hit.item.load)} kg`,
+        `最高重量 ${fmt(hit.item.best)} kg`
+      ];
+      ctx.font = "12px Bahnschrift, Microsoft YaHei UI, sans-serif";
+      const textWidth = Math.max(...lines.map((line) => ctx.measureText(line).width));
+      const boxW = textWidth + 22;
+      const boxH = 72;
+      let x = hit.point.x + 12;
+      let y = Math.min(hit.point.y, hit.bar.y) - boxH - 10;
+      if (x + boxW > width - 8) x = hit.point.x - boxW - 12;
+      if (y < 8) y = Math.max(8, Math.min(hit.bar.y + 12, height - boxH - 8));
+
+      ctx.fillStyle = "rgba(13, 17, 16, .95)";
+      ctx.strokeStyle = "#b8ff5c";
+      ctx.lineWidth = 1;
+      rounded(ctx, x, y, boxW, boxH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#f3f1e8";
+      ctx.font = "700 12px Bahnschrift, Microsoft YaHei UI, sans-serif";
+      ctx.fillText(lines[0], x + 11, y + 20);
+      ctx.fillStyle = "#b8ff5c";
+      ctx.fillText(lines[1], x + 11, y + 42);
+      ctx.fillStyle = "#64d7ff";
+      ctx.fillText(lines[2], x + 11, y + 62);
+
+      ctx.strokeStyle = "#ffb94a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(hit.point.x, hit.point.y);
+      ctx.lineTo(hit.point.x, height - 36);
+      ctx.stroke();
+    }
+
+    function chartHitAt(clientX, clientY) {
+      const rect = els.chart.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      let closest = null;
+      let closestDistance = Infinity;
+      state.chartHits.forEach((hit) => {
+        const inBar = x >= hit.bar.x && x <= hit.bar.x + hit.bar.w && y >= hit.bar.y && y <= hit.bar.y + hit.bar.h;
+        const pointDistance = Math.hypot(x - hit.point.x, y - hit.point.y);
+        const barDistance = Math.abs(x - (hit.bar.x + hit.bar.w / 2));
+        const distance = inBar ? 0 : Math.min(pointDistance, barDistance);
+        if ((inBar || pointDistance <= 18 || barDistance <= 12) && distance < closestDistance) {
+          closest = hit;
+          closestDistance = distance;
+        }
+      });
+      return closest;
+    }
+
+    function updateChartHover(event) {
+      const hit = chartHitAt(event.clientX, event.clientY);
+      state.chartHover = hit;
+      els.chart.style.cursor = hit ? "pointer" : "default";
+      renderChart();
+    }
+
+    function rounded(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function renderRecords() {
+      const rows = state.records
+        .filter((record) => record.exercise.toLowerCase().includes(state.query.toLowerCase()))
+        .filter((record) => !state.historyDate || record.date === state.historyDate)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      if (!rows.length) {
+        els.records.innerHTML = `<div class="empty">${state.historyDate ? "这一天还没有训练记录。" : "还没有记录。先存一次训练，趋势会自动出现。"}</div>`;
+        return;
+      }
+
+      els.records.innerHTML = rows.map((record) => `
+        <article class="record">
+          <div class="record-date">${record.date}</div>
+          <div>
+            <div class="record-name">${escapeHtml(record.exercise)}</div>
+            <div class="record-sets">
+              ${record.sets.map((set) => `<span class="pill">${fmt(set.weight)}kg x ${fmt(set.reps)}</span>`).join("")}
+            </div>
+          </div>
+          <div class="record-score">
+            <strong>${fmt(volume(record))}</strong>
+            <div class="record-tools">
+              <button class="icon" data-edit="${record.id}" title="编辑" aria-label="编辑">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true">
+                  <path d="m4 16.5-.5 4 4-.5L19 8.5 15.5 5 4 16.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <button class="icon danger" data-delete="${record.id}" title="删除" aria-label="删除">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true">
+                  <path d="M6 7h12M10 11v6M14 11v6M8 7l1-3h6l1 3M9 7h6l-.5 13h-5L9 7Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </article>
+      `).join("");
+
+      els.records.querySelectorAll("[data-edit]").forEach((button) => button.addEventListener("click", () => edit(button.dataset.edit)));
+      els.records.querySelectorAll("[data-delete]").forEach((button) => button.addEventListener("click", () => remove(button.dataset.delete)));
+    }
+
+    function escapeHtml(text) {
+      return String(text).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "\"": "&quot;",
+        "'": "&#039;"
+      }[char]));
+    }
+
+    function flash(text) {
+      els.toast.textContent = text;
+      els.toast.classList.add("show");
+      clearTimeout(flash.timer);
+      flash.timer = setTimeout(() => els.toast.classList.remove("show"), 1600);
+    }
+
+    function render() {
+      renderChoices();
+      renderRecords();
+      renderChart();
+    }
+
+    function initializeFilters() {
+      const dates = state.records.map((record) => record.date).sort();
+      state.trendFrom = dates[0] || today;
+      state.trendTo = dates[dates.length - 1] || today;
+      els.trendFrom.value = state.trendFrom;
+      els.trendTo.value = state.trendTo;
+    }
+
+    function includeDateInTrendRange(date) {
+      if (!state.trendFrom || date < state.trendFrom) state.trendFrom = date;
+      if (!state.trendTo || date > state.trendTo) state.trendTo = date;
+      els.trendFrom.value = state.trendFrom;
+      els.trendTo.value = state.trendTo;
+    }
+
+    els.todayLabel.textContent = today;
+    els.form.addEventListener("submit", submit);
+    els.addSet.addEventListener("click", () => addSet(8, 0));
+    els.search.addEventListener("input", (event) => {
+      state.query = event.target.value;
+      renderRecords();
+    });
+    els.historyDate.addEventListener("change", (event) => {
+      state.historyDate = event.target.value;
+      renderRecords();
+    });
+    els.clearHistoryDate.addEventListener("click", () => {
+      state.historyDate = "";
+      els.historyDate.value = "";
+      renderRecords();
+    });
+    els.trendExercise.addEventListener("change", (event) => {
+      state.trend = event.target.value;
+      renderChart();
+    });
+    els.trendFrom.addEventListener("change", (event) => {
+      state.trendFrom = event.target.value;
+      state.chartHover = null;
+      renderChart();
+    });
+    els.trendTo.addEventListener("change", (event) => {
+      state.trendTo = event.target.value;
+      state.chartHover = null;
+      renderChart();
+    });
+    els.exerciseTrigger.addEventListener("click", () => {
+      const open = els.exerciseMenu.classList.toggle("hidden");
+      els.exerciseTrigger.classList.toggle("open", !open);
+      els.exerciseTrigger.setAttribute("aria-expanded", String(!open));
+    });
+    els.exerciseMenu.addEventListener("click", (event) => {
+      const deleteButton = event.target.closest("[data-delete-exercise]");
+      if (deleteButton) {
+        event.stopPropagation();
+        deleteExercise(deleteButton.dataset.deleteExercise);
+        return;
+      }
+      const row = event.target.closest("[data-pick]");
+      if (!row) return;
+      els.exerciseSelect.value = row.dataset.pick;
+      els.exerciseMenu.classList.add("hidden");
+      els.exerciseTrigger.classList.remove("open");
+      els.exerciseTrigger.setAttribute("aria-expanded", "false");
+      renderChoices();
+      if (els.exerciseSelect.value === "__new") els.libraryExercise.focus();
+    });
+    document.addEventListener("click", (event) => {
+      if (event.target.closest("#actionPicker")) return;
+      els.exerciseMenu.classList.add("hidden");
+      els.exerciseTrigger.classList.remove("open");
+      els.exerciseTrigger.setAttribute("aria-expanded", "false");
+    });
+    els.addExerciseToLibrary.addEventListener("click", () => {
+      const name = els.libraryExercise.value.trim();
+      const added = addExerciseToLibrary(name);
+      if (!name) return flash("先输入动作名");
+      els.libraryExercise.value = "";
+      els.newExerciseBox.classList.add("hidden");
+      flash(added ? "已加入动作库" : "动作库里已有");
+    });
+    els.libraryExercise.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        els.addExerciseToLibrary.click();
+      }
+    });
+    window.addEventListener("resize", renderChart);
+    els.chart.addEventListener("mousemove", updateChartHover);
+    els.chart.addEventListener("mouseleave", () => {
+      state.chartHover = null;
+      els.chart.style.cursor = "default";
+      renderChart();
+    });
+    els.chart.addEventListener("pointerdown", (event) => {
+      const hit = chartHitAt(event.clientX, event.clientY);
+      if (hit) {
+        state.chartHover = hit;
+        renderChart();
+      }
+    });
+
+    load();
+    initializeFilters();
+    resetForm();
+    render();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js");
+      });
+    }
+  </script>
+</body>
+</html>
